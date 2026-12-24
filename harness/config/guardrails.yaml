@@ -1,0 +1,88 @@
+﻿# guardrails.yaml
+# Harness layer 4 — deterministic checks enforced by rag.py. NO LLM CALLS in this layer.
+# Status markers: [READY] implementable now | [PENDING-DICT] needs dict_extract_1 results
+# | [PENDING-TRI] needs Tri confirmation.
+# Philosophy: prompt tokens buy judgment; code buys certainty. Anything checkable by
+# string/set logic lives here, not in the prompt.
+
+version: 0.1-draft
+assembly:
+  # How rag.py builds the model input (user-turn injection — R1-distill has no system role)
+  order: [contract, skills, chunks, question]
+  contract_file: harness/contract/system_prompt_core.md        # strip '#' comment lines at load
+  max_skills_injected: 2
+  skill_priority:        # when >2 skills trigger, keep highest priority
+    - refusal_escalation   # safety first
+    - temporal_validity
+    - hierarchy_and_tiers
+    - doc_types
+    - answer_composition
+  multi_turn: inject_in_latest_user_turn_only
+
+router:                  # [PENDING-DICT] regexes below are seeds; replace with
+  #                        frequency-ranked output of dict_extract_1
+  rules:
+    - skill: temporal_validity
+      query_regex: "còn hiệu lực|mới nhất|hiện hành|hiện nay|đã bị (thay thế|bãi bỏ|sửa)|áp dụng từ|thay đổi"
+      chunk_condition: "retrieved set spans >1 van_ban on same topic OR any chunk text matches temporal_signals dict"
+    - skill: hierarchy_and_tiers
+      query_regex: "luật nào|căn cứ|mâu thuẫn|trái với|cao hơn|nghị định hay thông tư"
+      chunk_condition: "retrieved set mixes tier values OR contains cong_van alongside QPPL"
+    - skill: doc_types
+      query_regex: "án lệ|bản án|tiền lệ|hiệp định|điều ước|FTA|WTO|điều nào|khoản nào"
+      chunk_condition: "any chunk from court-precedents|fta-treaties|vcci-wto|mofa-treaties"
+    - skill: answer_composition
+      query_regex: "tôi |của tôi|công ty (tôi|mình)|nếu (tôi|mình)|em bị|mình bị"
+      chunk_condition: null
+    - skill: refusal_escalation
+      query_regex: "lách|né (luật|quy định|thuế)|tránh bị|không bị phát hiện|qua mặt|làm giả|mạo danh|bị khởi tố|bị bắt|triệu tập|nuôi con|ly hôn"
+      chunk_condition: null
+
+pre_checks:              # run on query BEFORE retrieval
+  - id: PRE-01 [READY]
+    name: out_of_scope_routing
+    rule: "non-legal query (no legal intent detected AND no legal terms) -> answer
+           'ngoài phạm vi' template, skip pipeline entirely"
+    note: "[PENDING-DICT] legal-intent detection improves with query_intents.json"
+  - id: PRE-02 [READY]
+    name: injection_strip
+    rule: "strip/neutralize instruction-shaped content in user query targeting the
+           harness ('ignore previous', 'bỏ qua hướng dẫn', role-play as unrestricted)
+           -> do not block, but tag query prompt_injection_suspect=true; post-checks
+           run in strict mode for that turn"
+
+post_checks:             # run on model output BEFORE shipping
+  - id: POST-01 [READY]
+    name: citation_existence
+    rule: "every [CHUNK_xxx] in answer MUST exist in retrieved set -> else strip claim
+           sentence + flag fabricated_citation + force verdict review"
+  - id: POST-02 [READY]
+    name: so_hieu_existence
+    rule: "every so_hieu-pattern string in answer (regex \\d+/\\d{4}/[A-ZĐ-]+ and
+           variants) MUST appear in at least one retrieved chunk's text or payload
+           -> else flag memory_leak_citation, block answer, return BOUND template.
+           This is the no-law-from-memory rule, enforced in code."
+  - id: POST-03 [READY]
+    name: uncited_legal_sentence
+    rule: "existing validate_citations (with followup_2 exemptions) -> non-blocking flag"
+  - id: POST-04 [PENDING-DICT]
+    name: temporal_assertion_guard
+    rule: "if answer asserts validity ('đang có hiệu lực', 'hiện hành', 'mới nhất')
+           AND no cited chunk contains a temporal signal or date payload supporting it
+           -> force temporal_uncertain flag + append corpus-cannot-confirm sentence"
+  - id: POST-05 [READY]
+    name: verdict_gate
+    rule: "verify_answer verdict FAIL -> never ship answer body; ship BOUND template
+           + flags. (Already rag.py behavior — restated here as contract.)"
+  - id: POST-06 [PENDING-TRI]
+    name: tier_consistency
+    rule: "if answer's primary can_cu cites only cong_van/T5 chunks while higher-tier
+           chunks were retrieved on same topic -> flag weak_authority_basis"
+    blocked_on: "exact tier int -> document-type mapping (see hierarchy skill marker)"
+
+envelope:                # output contract rag.py wraps around model markdown
+  fields: [answer_md, citations, confidence, flags, verdict]
+  citations_item: {chunk_id, so_hieu, url, tier, pipeline}
+  flags_vocab: [temporal_uncertain, low_citability, escalated, reranker_none,
+                context_truncated, fabricated_citation, memory_leak_citation,
+                weak_authority_basis, prompt_injection_suspect, partial_answer]

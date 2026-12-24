@@ -1,0 +1,5 @@
+# Quick check before showing VietLaw to someone:  vl run tests_demo.txt
+# One question per line. After => comes a text the answer must contain.
+Thời gian thử việc tối đa với công việc cần trình độ đại học là bao lâu? => 60 ngày
+Điều 35 Bộ luật Lao động 45/2019/QH14 quy định gì? => đơn phương chấm dứt
+Người lao động nghỉ việc phải báo trước bao nhiêu ngày? => 45 ngày

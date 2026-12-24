@@ -1,0 +1,44 @@
+# Credentials and machine-local configuration
+.env
+.env.*
+!.env.example
+runtime_config.json
+app/runtime_config.json
+
+# Legal corpus and vector storage
+Qdrant/
+qdrant_db/
+vn-law/
+corpus/
+data/
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Frontend and Tauri builds
+node_modules/
+dist/
+target/
+app/chat-ui/src-tauri/gen/
+
+# Runtime output and local models
+runtime/
+model-test-performance/
+logs/
+*.log
+*.gguf
+*.bin
+*.safetensors
+
+# Local work and staged cleanup
+scratch/
+to-be-deleted/
+.claude/
+.codex/
+.agents/
+.vscode/

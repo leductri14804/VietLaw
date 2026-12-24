@@ -1,0 +1,78 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Thin, unobtrusive scrollbar */
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
+  background-clip: padding-box;
+  border: 2px solid transparent;
+  border-radius: 10px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.35);
+  background-clip: padding-box;
+}
+
+/* Edge/WebView2 draws its own black "show password" eye and drops it after a
+   click elsewhere. The app has its own eye button. */
+input::-ms-reveal,
+input::-ms-clear {
+  display: none;
+}
+
+/* Prevent text selection on drag regions */
+[data-tauri-drag-region] {
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+  -webkit-app-region: drag;
+}
+[data-tauri-drag-region] button,
+[data-tauri-drag-region] a {
+  -webkit-app-region: no-drag;
+}
+
+/* Smooth textarea resize */
+textarea {
+  field-sizing: content;
+}
+
+/* ── Scales of justice loader ───────────────────────────────────────────── */
+@keyframes beam-sway {
+  0%, 100% { transform: rotate(-6deg); }
+  50%      { transform: rotate(6deg); }
+}
+@keyframes pan-level {
+  0%, 100% { transform: rotate(6deg); }
+  50%      { transform: rotate(-6deg); }
+}
+.scales-beam {
+  animation: beam-sway 2.6s ease-in-out infinite;
+  transform-box: view-box;
+  transform-origin: 50% 22%;
+}
+/* Dishes counter-rotate around their hanging point so they stay level */
+.scales-pan {
+  animation: pan-level 2.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+}
+
+@keyframes phrase-fade-in {
+  from { opacity: 0; transform: translateY(3px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.phrase-fade {
+  animation: phrase-fade-in 0.45s ease-out;
+}

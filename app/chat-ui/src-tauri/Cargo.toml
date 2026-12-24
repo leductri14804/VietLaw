@@ -1,0 +1,31 @@
+[package]
+name = "law-chat"
+version = "0.1.0"
+edition = "2021"
+
+# The lib exposes run() — called by main.rs and by mobile entry points
+[lib]
+name = "law_chat_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Async runtime for the send_message command; Tauri 2 provides its own runtime
+# but we still need the time module for the mock sleep
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "time"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+
+[profile.dev]
+incremental = true
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

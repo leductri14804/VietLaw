@@ -1,0 +1,13 @@
+{
+  "identifier": "default",
+  "description": "Default capabilities — basic IPC invoke only",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-close",
+    "core:window:allow-minimize",
+    "core:window:allow-start-dragging",
+    "core:window:allow-toggle-maximize",
+    "core:webview:allow-set-webview-zoom"
+  ]
+}
